@@ -1,4 +1,5 @@
 const fs = require('fs');
+const vm = require('vm');
 const test = require('tape');
 const globrex = require('../');
 const {match, matchRegex, matchSegments} = require('./helpers');
@@ -9,6 +10,15 @@ test('globrex: standard', t => {
    t.equal(typeof globrex, 'function', 'consturctor is a typeof function');
    t.equal(res instanceof Object, true, 'returns object');
    t.equal(res.regex.toString(), '/^.*\\.js$/', 'returns regex object');
+});
+
+test('globrex: browser without a process global', t => {
+   const context = {module: {exports: {}}};
+   vm.runInNewContext(fs.readFileSync(require.resolve('../'), 'utf8'), context);
+   const result = context.module.exports('src/*.js', {filepath: true, globstar: true});
+   t.ok(result.path.regex.test('src/index.js'));
+   t.notOk(result.path.regex.test('src/sub/index.js'));
+   t.end();
 });
 
 test('globrex: Standard * matching', t => {
@@ -313,7 +323,7 @@ test('globrex: filepath path-regex', t => {
    t.is(res.path.segments.length, 2);
 
    opts.globstar = true;
-   res = matchRegex(t, '**/bar.js', '/^((?:[^\\/]*(?:\\/|$))*)bar\\.js$/', '/^((?:[^\\\\]*(?:\\\\|$))*)bar\\.js$/', opts);
+   res = matchRegex(t, '**/bar.js', /^((?:[^/]*(?:\/|$))*)bar\.js$/.toString(), '/^((?:[^\\\\]*(?:\\\\|$))*)bar\\.js$/', opts);
    t.is(res.path.segments.length, 2);
 
    t.end(); 
@@ -322,7 +332,7 @@ test('globrex: filepath path-regex', t => {
 test('globrex: filepath path segments', t => {
    let opts = { extended:true }, res, win, unix;
 
-   unix = [/^foo$/, /^bar$/, /^([^\/]*)$/, /^baz\.(md|js|txt)$/];
+   unix = [/^foo$/, /^bar$/, /^([^/]*)$/, /^baz\.(md|js|txt)$/];
    win = [/^foo$/, /^bar$/, /^([^\\]*)$/, /^baz\.(md|js|txt)$/];
    matchSegments(t, 'foo/bar/*/baz.{md,js,txt}', unix, win, {...opts, globstar:true});
 
@@ -334,7 +344,7 @@ test('globrex: filepath path segments', t => {
    win = [/^foo$/, /^.*$/, /^baz\.md$/];
    matchSegments(t, 'foo/**/baz.md', unix, win, opts);
 
-   unix = [/^foo$/, /^((?:[^\/]*(?:\/|$))*)$/, /^baz\.md$/];
+   unix = [/^foo$/, /^((?:[^/]*(?:\/|$))*)$/, /^baz\.md$/];
    win = [/^foo$/, /^((?:[^\\]*(?:\\|$))*)$/, /^baz\.md$/];
    matchSegments(t, 'foo/**/baz.md', unix, win, {...opts, globstar:true});
 
@@ -342,7 +352,7 @@ test('globrex: filepath path segments', t => {
    win = [/^foo$/, /^.*$/, /^.*\.md$/];
    matchSegments(t, 'foo/**/*.md', unix, win, opts);
 
-   unix = [/^foo$/, /^((?:[^\/]*(?:\/|$))*)$/, /^([^\/]*)\.md$/];
+   unix = [/^foo$/, /^((?:[^/]*(?:\/|$))*)$/, /^([^/]*)\.md$/];
    win = [/^foo$/, /^((?:[^\\]*(?:\\|$))*)$/, /^([^\\]*)\.md$/];
    matchSegments(t, 'foo/**/*.md', unix, win, {...opts, globstar:true});
 
