@@ -27,9 +27,9 @@ function globrex(glob, {extended = false, globstar = false, strict = false, file
     let segment = '';
     let path = { regex: '', segments: [] };
 
-    // If we are doing extended matching, this boolean is true when we are inside
-    // a group (eg {*.html,*.js}), and false otherwise.
-    let inGroup = false;
+    // If we are doing extended matching, this is the number of groups
+    // (eg {*.html,*.js}) we are inside of. Groups can be nested.
+    let groupDepth = 0;
     let inRange = false;
 
     // extglob stack. Keep track of scope
@@ -184,7 +184,7 @@ function globrex(glob, {extended = false, globstar = false, strict = false, file
 
         if (c === '{') {
             if (extended) {
-                inGroup = true;
+                groupDepth++;
                 add('(');
                 continue;
             }
@@ -194,7 +194,7 @@ function globrex(glob, {extended = false, globstar = false, strict = false, file
 
         if (c === '}') {
             if (extended) {
-                inGroup = false;
+                groupDepth--;
                 add(')');
                 continue;
             }
@@ -203,7 +203,7 @@ function globrex(glob, {extended = false, globstar = false, strict = false, file
         }
 
         if (c === ',') {
-            if (inGroup) {
+            if (groupDepth > 0) {
                 add('|');
                 continue;
             }

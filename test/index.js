@@ -140,6 +140,17 @@ test('globrex: {} match a choice of different substrings', t => {
    tester(false);
 });
 
+test('globrex: {} nested groups', t => {
+   t.plan(8);
+   for (const str of ['a.js', 'b.js', 'c.js', 'd.js']) {
+      t.equal(match('{a,{b,c},d}.js', str, { extended:true }), true);
+   }
+   t.equal(match('{a,{b,c},d}.js', 'b,d.js', { extended:true }), false);
+   t.equal(match('src/{*.{js,ts},*.css,lib}', 'src/main.css', { extended:true }), true);
+   t.equal(match('src/{*.{js,ts},*.css,lib}', 'src/main.ts', { extended:true }), true);
+   t.equal(match('{{a,b},c},d', 'c,d', { extended:true }), true);
+});
+
 test('globrex: complex extended matches', t => {
    t.plan(15)
    t.equal(match('http://?o[oz].b*z.com/{*.js,*.html}', 'http://foo.baaz.com/jquery.min.js', { extended:true }), true);
