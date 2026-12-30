@@ -382,3 +382,22 @@ test('globrex: stress testing', t => {
    t.equal(match('[[:digit:]_.]/file.js', './file.js', { extended:true }), true);
    t.equal(match('[[:digit:]_.]/file.js', 'z/file.js', { extended:true }), false);
 });
+
+
+/**
+ * https://github.com/terkelg/globrex/issues/6
+ * ** inside !(...) must be a globstar when globstar:true, and the negation
+ * match group must allow nested paths so exclusions apply at every depth.
+ */
+test('globrex: extglob negation with nested ** (#6)', t => {
+  const pattern = '!(**/*.{sh,bash,bat})';
+  const { regex } = globrex(pattern, { extended: true, globstar: true });
+  t.is(regex.test('readme.md'), true);
+  t.is(regex.test('dir/readme.md'), true);
+  t.is(regex.test('dir/sub/readme.md'), true);
+  t.is(regex.test('file.sh'), false);
+  t.is(regex.test('dir/file.sh'), false);
+  t.is(regex.test('dir/sub/file.sh'), false, 'nested extension should be excluded');
+  t.is(regex.test('a/b/c/d.bat'), false);
+  t.end();
+});

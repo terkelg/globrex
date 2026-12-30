@@ -85,7 +85,8 @@ function globrex(glob, {extended = false, globstar = false, strict = false, file
                 if (type === '@') {
                     add('{1}');
                 } else if (type === '!') {
-                    add('([^\/]*)');
+                    // With globstar, negated patterns may exclude nested paths; allow multi-segment matches (#6)
+                    add(globstar ? '(.*)' : '([^\/]*)');
                 } else {
                     add(type);
                 }
@@ -232,7 +233,8 @@ function globrex(glob, {extended = false, globstar = false, strict = false, file
                 // globstar is enabled, so determine if this is a globstar segment
                 let isGlobstar =
                     starCount > 1 && // multiple "*"'s
-                    (prevChar === '/' || prevChar === undefined) && // from the start of the segment
+                    // '(' covers extglob scopes such as !(**/...) where ** starts a segment (#6)
+                    (prevChar === '/' || prevChar === undefined || prevChar === '(') &&
                     (nextChar === '/' || nextChar === undefined); // to the end of the segment
                 if (isGlobstar) {
                     // it's a globstar, so match zero or more path segments
